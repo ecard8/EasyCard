@@ -42,9 +42,15 @@ rc.18 新增仅限已登录注册用户的客服咨询和客服工单，与订�
 
 `EasyCard-*` 归档名、`ecard8/EasyCard` 仓库路径、`easycard` 服务用户/目录是现有发行与升级链路的兼容标识，品牌升级阶段继续保留；产品展示名称统一为 EasyCard。
 
-> **候选版升级期限：**每个新版本从发布日期起提供六个自然月的客户端网页使用期，目标月份无对应日期时取月末。`v1.1.0-rc.26` 发布于 `2026-11-20`，可使用至站点时区 `2027-05-20`；从 `2027-05-21 00:00` 起商城与客户中心要求升级。重新安装或重启不延长期限；管理后台、`easycard update`、健康检查、API 与支付回调继续可用。
+> **候选版升级期限：**每个新版本从发布日期起提供六个自然月的客户端网页使用期，目标月份无对应日期时取月末。`v1.1.0-rc.27` 发布于 `2026-12-12`，可使用至站点时区 `2027-06-12`；从 `2027-06-13 00:00` 起商城与客户中心要求升级。重新安装或重启不延长期限；管理后台、`easycard update`、健康检查、API 与支付回调继续可用。
 
 ---
+
+## rc.27 链上支付与日志
+
+EVM 查询使用增量区块、分页补查与延迟索引回扫。默认安装的多实例以同一个 `easycard` 系统用户运行，共享同 Key 每秒一次的限流；Linux 协调目录位于 `/dev/shm/easycard-api-limits-<UID>`，无需修改配置。不同主机、不同系统用户或隔离容器应使用独立 Key 或外部限流。
+
+后台支付日志点击“详情”查看自动换行的完整诊断，新日志入库和旧日志后台读取均脱敏；旧数据库/备份不改写，曾暴露的 Key 应在服务商侧轮换。付款匹配保留既有 30 分钟交易窗口，超窗或长时间停机仍需人工核对。无业务表迁移或新环境变量。
 
 ## 邮件配置（七个独立通道）
 
@@ -112,7 +118,7 @@ if [ -f /usr/bin/curl ];then curl -sSO https://raw.githubusercontent.com/ecard8/
 bash install.sh --dir /opt/easycard --port 18765 -y
 ```
 
-需要复现、回滚或受控验收时，可额外使用 `--version 1.1.0-rc.26` 固定版本。
+需要复现、回滚或受控验收时，可额外使用 `--version 1.1.0-rc.27` 固定版本。
 
 安装脚本会:
 
@@ -149,7 +155,7 @@ easycard start
 easycard stop
 easycard restart
 easycard update          # 更新到公开 Release 中语义版本最高的版本
-easycard update 1.1.0-rc.26
+easycard update 1.1.0-rc.27
 easycard port             # 查看当前监听端口
 easycard port 9090        # 安全更换监听端口
 easycard logs 200
@@ -165,7 +171,7 @@ easycard logs -f
 ```bash
 sudo easycard update-all
 # 或为整个批次指定同一版本
-sudo easycard update-all 1.1.0-rc.26
+sudo easycard update-all 1.1.0-rc.27
 ```
 
 菜单入口：`sudo easycard` → **11) 更新所有实例**；多实例选择页也可输入 **a** 直接进入。未指定版本时仅解析一次公开 Release 中语义版本最高的版本，整个批次使用同一目标版本和安装器。显示已完成、失败和未处理实例；成功实例不会自动回退，失败实例沿用单实例更新器的回滚流程。批次互斥锁阻止重复批量执行，每次实例更新仍使用原安装锁。
@@ -173,12 +179,12 @@ sudo easycard update-all 1.1.0-rc.26
 旧管理器先明确指定 rc.19 更新一套，以安装修正版本选择的共享管理器，再自动更新全部实例：
 
 ```bash
-sudo easycard update 1.1.0-rc.26
+sudo easycard update 1.1.0-rc.27
 # 多实例时按提示选择一套；也可用 --instance 实际名称 明确指定
 sudo easycard update-all
 ```
 
-新版管理器按语义版本比较候选版与正式版，例如 `1.1.0-rc.26` 高于 `1.1.0-rc.10`，`1.1.0` 高于两者。已支持 `update-all` 的旧管理器（rc.8 起）也可直接运行 `sudo easycard update-all 1.1.0-rc.26`，绕过旧的自动版本选择；rc.7 或更早版本须先更新一套获得批量命令。批次会再次检查/更新已升级实例。`update-all` 不能和 `--instance` 同时使用。
+新版管理器按语义版本比较候选版与正式版，例如 `1.1.0-rc.27` 高于 `1.1.0-rc.10`，`1.1.0` 高于两者。已支持 `update-all` 的旧管理器（rc.8 起）也可直接运行 `sudo easycard update-all 1.1.0-rc.27`，绕过旧的自动版本选择；rc.7 或更早版本须先更新一套获得批量命令。批次会再次检查/更新已升级实例。`update-all` 不能和 `--instance` 同时使用。
 
 只有一个实例时，`easycard`、`easycard restart`、`easycard update` 等原命令保持不变。新增实例后，交互命令先选择实例；脚本、计划任务等非交互调用必须使用 `--instance`（或 `-i`）。`easycard instances` 列出实例名、当前端口和目录。
 
@@ -246,8 +252,8 @@ sudo systemctl daemon-reload
 ## Linux 手动安装
 
 ```bash
-# 以 1.1.0-rc.26 / amd64 为例
-VER=1.1.0-rc.26
+# 以 1.1.0-rc.27 / amd64 为例
+VER=1.1.0-rc.27
 ARCH=amd64   # 或 arm64
 curl -fLO "https://github.com/ecard8/EasyCard/releases/download/v${VER}/EasyCard-${VER}-linux-${ARCH}.tar.gz"
 curl -fLO "https://github.com/ecard8/EasyCard/releases/download/v${VER}/SHA256SUMS"
@@ -421,7 +427,7 @@ shasum -a 256 EasyCard-<版本>-darwin-<架构>.tar.gz
 PowerShell:
 
 ```powershell
-Get-FileHash .\EasyCard-1.1.0-rc.26-windows-amd64.zip -Algorithm SHA256
+Get-FileHash .\EasyCard-1.1.0-rc.27-windows-amd64.zip -Algorithm SHA256
 ```
 
 ---
